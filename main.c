@@ -7,16 +7,22 @@ void initializeTypes(Type types[]);
 void makeNoneType(Type *none);
 void initializeMoves(Move **moves, int *moveCount, Type types[]);
 Type findType(Type types[], const char *name);
+void initializePokemons(Pokemon **pokemons, int *pokemonCount,
+                        Move moves[], int moveCount, Type types[]);
 
 int main(void)
 {
     Type types[18];
     Move *Moves = NULL;
     int moveCount = 0;
+    Pokemon *Pokemons = NULL;
+    int pokemonCount = 0;
 
     initializeTypes(types);
     initializeMoves(&Moves, &moveCount, types);
+    initializePokemons(&Pokemons, &pokemonCount, Moves, moveCount, types);
 
+    free(Pokemons);
     free(Moves);
 
     return 0;
@@ -114,6 +120,79 @@ void initializeMoves(Move **moves, int *moveCount, Type types[])
         } else {
             (*moves)[i].category = SPECIAL;
             (*moves)[i].range = 4;
+        }
+    }
+
+    fclose(file);
+}
+
+void initializePokemons(Pokemon **pokemons, int *pokemonCount,
+                        Move moves[], int moveCount, Type types[])
+{
+    FILE *file = fopen("pokemon.txt", "r");
+    if (file == NULL) {
+        printf("Error: could not open pokemon.txt\n");
+        exit(1);
+    }
+
+    char line[200];
+    int count = 0;
+    while (fgets(line, sizeof(line), file) != NULL) {
+        if (line[0] != '\n') {
+            count++;
+        }
+    }
+    *pokemonCount = count;
+
+    *pokemons = malloc(count * sizeof(Pokemon));
+    if (*pokemons == NULL) {
+        printf("Error: memory allocation failed for pokemons\n");
+        exit(1);
+    }
+
+    rewind(file);
+
+    for (int i = 0; i < count; i++) {
+        char type1Name[20];
+        char type2Name[20];
+
+        fscanf(file, "%29s %19s %19s %d %d %d %d %d %d",
+               (*pokemons)[i].name,
+               type1Name,
+               type2Name,
+               &(*pokemons)[i].maxHP,
+               &(*pokemons)[i].attack,
+               &(*pokemons)[i].defense,
+               &(*pokemons)[i].spAtk,
+               &(*pokemons)[i].spDef,
+               &(*pokemons)[i].speed);
+
+        (*pokemons)[i].currentHP = (*pokemons)[i].maxHP;
+
+        (*pokemons)[i].types[0] = findType(types, type1Name);
+        if (strcmp(type2Name, "-") == 0) {
+            makeNoneType(&(*pokemons)[i].types[1]);
+        } else {
+            (*pokemons)[i].types[1] = findType(types, type2Name);
+        }
+
+        int chosen[4];
+        int filled = 0;
+        while (filled < 4) {
+            int r = rand() % moveCount;
+
+            int duplicate = 0;
+            for (int j = 0; j < filled; j++) {
+                if (chosen[j] == r) {
+                    duplicate = 1;
+                }
+            }
+
+            if (!duplicate) {
+                chosen[filled] = r;
+                (*pokemons)[i].moves[filled] = moves[r];
+                filled++;
+            }
         }
     }
 
