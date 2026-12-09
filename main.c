@@ -5,12 +5,19 @@
 
 void initializeTypes(Type types[]);
 void makeNoneType(Type *none);
+void initializeMoves(Move **moves, int *moveCount, Type types[]);
+Type findType(Type types[], const char *name);
 
 int main(void)
 {
     Type types[18];
+    Move *Moves = NULL;
+    int moveCount = 0;
 
     initializeTypes(types);
+    initializeMoves(&Moves, &moveCount, types);
+
+    free(Moves);
 
     return 0;
 }
@@ -50,4 +57,65 @@ void makeNoneType(Type *none)
         strcpy(none->effects[j].defName, "None");
         none->effects[j].multiplier = 1;
     }
+}
+
+Type findType(Type types[], const char *name)
+{
+    for (int i = 0; i < 18; i++) {
+        if (strcmp(types[i].name, name) == 0) {
+            return types[i];
+        }
+    }
+
+    printf("Error: unknown type %s\n", name);
+    exit(1);
+}
+
+void initializeMoves(Move **moves, int *moveCount, Type types[])
+{
+    FILE *file = fopen("moves.txt", "r");
+    if (file == NULL) {
+        printf("Error: could not open moves.txt\n");
+        exit(1);
+    }
+
+    char line[200];
+    int count = 0;
+    while (fgets(line, sizeof(line), file) != NULL) {
+        if (line[0] != '\n') {
+            count++;
+        }
+    }
+    *moveCount = count;
+
+    *moves = malloc(count * sizeof(Move));
+    if (*moves == NULL) {
+        printf("Error: memory allocation failed for moves\n");
+        exit(1);
+    }
+
+    rewind(file);
+
+    for (int i = 0; i < count; i++) {
+        char typeName[20];
+        char categoryName[20];
+
+        fscanf(file, "%29s %19s %19s %f",
+               (*moves)[i].name,
+               typeName,
+               categoryName,
+               &(*moves)[i].power);
+
+        (*moves)[i].type = findType(types, typeName);
+
+        if (strcmp(categoryName, "Physical") == 0) {
+            (*moves)[i].category = PHYSICAL;
+            (*moves)[i].range = 2;
+        } else {
+            (*moves)[i].category = SPECIAL;
+            (*moves)[i].range = 4;
+        }
+    }
+
+    fclose(file);
 }
