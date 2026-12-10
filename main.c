@@ -13,6 +13,8 @@ void initialize(Type types[], Move **moves, int *moveCount,
                 Pokemon **pokemons, int *pokemonCount,
                 Player *player1, Player *player2);
 void assignTeam(Player *player, Pokemon pokemons[], int pokemonCount);
+int calculateDistance(Position a, Position b);
+void printBoard(const Player *player1, const Player *player2);
 
 int main(void)
 {
@@ -26,6 +28,8 @@ int main(void)
 
     initialize(types, &Moves, &moveCount, &Pokemons, &pokemonCount,
                &Player1, &Player2);
+
+    printBoard(&Player1, &Player2);
 
     free(Pokemons);
     free(Moves);
@@ -248,4 +252,57 @@ void assignTeam(Player *player, Pokemon pokemons[], int pokemonCount)
             filled++;
         }
     }
+}
+
+int calculateDistance(Position a, Position b)
+{
+    int dx = a.x - b.x;
+    int dy = a.y - b.y;
+
+    if (dx < 0) {
+        dx = -dx;
+    }
+    if (dy < 0) {
+        dy = -dy;
+    }
+
+    return dx + dy;
+}
+
+void printBoard(const Player *player1, const Player *player2)
+{
+    char board[10][10];
+
+    for (int y = 0; y < 10; y++) {
+        for (int x = 0; x < 10; x++) {
+            board[y][x] = '.';
+        }
+    }
+
+    board[player1->position.y][player1->position.x] = '1';
+    board[player2->position.y][player2->position.x] = '2';
+
+    printf("  ");
+    for (int x = 0; x < 10; x++) {
+        printf("%d ", x);
+    }
+    printf("\n");
+
+    for (int y = 0; y < 10; y++) {
+        printf("%d ", y);
+        for (int x = 0; x < 10; x++) {
+            printf("%c ", board[y][x]);
+        }
+        printf("\n");
+    }
+
+    const Pokemon *p1 = &player1->Pokemons[player1->currentIndex];
+    const Pokemon *p2 = &player2->Pokemons[player2->currentIndex];
+
+    printf("1: %s HP %d/%d (%d,%d)\n", p1->name, p1->currentHP, p1->maxHP,
+           player1->position.x, player1->position.y);
+    printf("2: %s HP %d/%d (%d,%d)\n", p2->name, p2->currentHP, p2->maxHP,
+           player2->position.x, player2->position.y);
+    printf("Distance: %d\n", calculateDistance(player1->position,
+                                               player2->position));
 }
