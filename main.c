@@ -9,6 +9,10 @@ void initializeMoves(Move **moves, int *moveCount, Type types[]);
 Type findType(Type types[], const char *name);
 void initializePokemons(Pokemon **pokemons, int *pokemonCount,
                         Move moves[], int moveCount, Type types[]);
+void initialize(Type types[], Move **moves, int *moveCount,
+                Pokemon **pokemons, int *pokemonCount,
+                Player *player1, Player *player2);
+void assignTeam(Player *player, Pokemon pokemons[], int pokemonCount);
 
 int main(void)
 {
@@ -17,10 +21,11 @@ int main(void)
     int moveCount = 0;
     Pokemon *Pokemons = NULL;
     int pokemonCount = 0;
+    Player Player1;
+    Player Player2;
 
-    initializeTypes(types);
-    initializeMoves(&Moves, &moveCount, types);
-    initializePokemons(&Pokemons, &pokemonCount, Moves, moveCount, types);
+    initialize(types, &Moves, &moveCount, &Pokemons, &pokemonCount,
+               &Player1, &Player2);
 
     free(Pokemons);
     free(Moves);
@@ -197,4 +202,50 @@ void initializePokemons(Pokemon **pokemons, int *pokemonCount,
     }
 
     fclose(file);
+}
+
+void initialize(Type types[], Move **moves, int *moveCount,
+                Pokemon **pokemons, int *pokemonCount,
+                Player *player1, Player *player2)
+{
+    initializeTypes(types);
+    initializeMoves(moves, moveCount, types);
+    initializePokemons(pokemons, pokemonCount, *moves, *moveCount, types);
+
+    strcpy(player1->name, "Player 1");
+    strcpy(player2->name, "Player 2");
+
+    assignTeam(player1, *pokemons, *pokemonCount);
+    assignTeam(player2, *pokemons, *pokemonCount);
+
+    player1->currentIndex = 0;
+    player2->currentIndex = 0;
+
+    player1->position.x = 0;
+    player1->position.y = 4;
+    player2->position.x = 9;
+    player2->position.y = 4;
+}
+
+void assignTeam(Player *player, Pokemon pokemons[], int pokemonCount)
+{
+    int chosen[6];
+    int filled = 0;
+
+    while (filled < 6) {
+        int r = rand() % pokemonCount;
+
+        int duplicate = 0;
+        for (int j = 0; j < filled; j++) {
+            if (chosen[j] == r) {
+                duplicate = 1;
+            }
+        }
+
+        if (!duplicate) {
+            chosen[filled] = r;
+            player->Pokemons[filled] = pokemons[r];
+            filled++;
+        }
+    }
 }
