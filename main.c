@@ -19,6 +19,8 @@ void playRound(Player *player1, Player *player2, RoundLog *log, int roundNumber)
 void applyDamage(Player *player1, Player *player2,
                  int action1, int moveIndex1, int action2, int moveIndex2,
                  char *piece1, char *piece2);
+void game(Player *player1, Player *player2);
+int hasAlive(const Player *player);
 
 #define PIECE_SIZE 128
 #define ATTACK 1
@@ -34,12 +36,11 @@ int main(void)
     int pokemonCount = 0;
     Player Player1;
     Player Player2;
-    RoundLog log;
 
     initialize(types, &Moves, &moveCount, &Pokemons, &pokemonCount,
                &Player1, &Player2);
 
-    playRound(&Player1, &Player2, &log, 1);
+    game(&Player1, &Player2);
 
     free(Pokemons);
     free(Moves);
@@ -657,4 +658,47 @@ void playRound(Player *player1, Player *player2, RoundLog *log, int roundNumber)
 
     log->roundNumber = roundNumber;
     snprintf(log->summary, 200, "%.98s - %.98s", piece1, piece2);
+}
+
+int hasAlive(const Player *player)
+{
+    for (int i = 0; i < 6; i++) {
+        if (player->Pokemons[i].currentHP > 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+void game(Player *player1, Player *player2)
+{
+    RoundLog *history = NULL;
+    int roundNumber = 0;
+
+    while (hasAlive(player1) && hasAlive(player2)) {
+        roundNumber++;
+
+        RoundLog *bigger = realloc(history, roundNumber * sizeof(RoundLog));
+        if (bigger == NULL) {
+            printf("Error: memory allocation failed for battle history\n");
+            free(history);
+            exit(1);
+        }
+        history = bigger;
+
+        playRound(player1, player2, &history[roundNumber - 1], roundNumber);
+    }
+
+    if (hasAlive(player1)) {
+        printf("\n%s wins the game!\n", player1->name);
+    } else {
+        printf("\n%s wins the game!\n", player2->name);
+    }
+
+    printf("\nBattle history:\n");
+    for (int i = 0; i < roundNumber; i++) {
+        printf("Round %d: %s\n", history[i].roundNumber, history[i].summary);
+    }
+
+    free(history);
 }
