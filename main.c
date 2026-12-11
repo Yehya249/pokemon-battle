@@ -20,6 +20,7 @@ void applyDamage(Player *player1, Player *player2,
                  int action1, int moveIndex1, int action2, int moveIndex2,
                  char *piece1, char *piece2);
 void game(Player *player1, Player *player2);
+void freeMemory(Move *moves, Pokemon *pokemons);
 int hasAlive(const Player *player);
 
 #define PIECE_SIZE 128
@@ -42,8 +43,7 @@ int main(void)
 
     game(&Player1, &Player2);
 
-    free(Pokemons);
-    free(Moves);
+    freeMemory(Moves, Pokemons);
 
     return 0;
 }
@@ -701,4 +701,10 @@ void game(Player *player1, Player *player2)
     }
 
     free(history);
+}
+
+void freeMemory(Move *moves, Pokemon *pokemons)
+{
+    free(moves);
+    free(pokemons);
 }
